@@ -1,0 +1,7 @@
+# Generates src/model.ts. Run `npm run types`, which runs tygo from the repo root.
+
+packages:
+  - path: "afterdose/internal/model"
+    output_path: "web/src/model.ts"
+    type_mappings:
+      time.Time: "string /* RFC 3339 */"

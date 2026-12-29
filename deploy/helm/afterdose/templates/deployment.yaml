@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "afterdose.labels" . | nindent 4 }}
+spec:
+
+  # One writer for SQLite. The old pod stops before the new one starts.
+
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "afterdose.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "afterdose.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "afterdose.podSecurity" . | nindent 8 }}
+
+      # One init container per entry in accounts. Each adds its user to the database.
+
+      {{- with .Values.accounts }}
+      initContainers:
+        {{- range $role, $account := . }}
+        - name: adduser-{{ $role }}
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          args: [adduser, {{ $account.email | quote }}, {{ $account.name | quote }}, {{ $role | quote }}]
+          env:
+            {{- include "afterdose.env" $ | nindent 12 }}
+            - name: OVERLAY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}
+                  key: {{ upper $role }}_PASSWORD
+          securityContext:
+            {{- include "afterdose.containerSecurity" $ | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: overlay
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [serve]
+          env:
+            {{- include "afterdose.env" . | nindent 12 }}
+
+          # Source client IDs and secrets. The pod starts without them.
+
+          envFrom:
+            - secretRef:
+                name: {{ .Release.Name }}-sources
+                optional: true
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 2
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- include "afterdose.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

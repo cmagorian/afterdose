@@ -1,0 +1,13 @@
+.env
+*.db*
+web/node_modules/
+web/dist/*
+!web/dist/.keep
+/overlay
+.env.*
+!.env.example
+!.env.e2e.example
+deploy/helm/*.local.*
+!deploy/helm/values.local.example.yaml
+logindata.json
+state.json

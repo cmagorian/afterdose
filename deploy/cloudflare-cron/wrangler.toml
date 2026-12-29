@@ -1,0 +1,18 @@
+# Nightly sync trigger. Use this or .github/workflows/nightly-sync.yml, not both.
+#
+#   npx wrangler secret put SYNC_SECRET
+#   npx wrangler deploy
+
+name = "afterdose-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Public base URL of the app, no trailing slash.
+
+[vars]
+OVERLAY_URL = "https://overlay.example.com"
+
+# 09:17 UTC daily. Cron Triggers run in UTC.
+
+[triggers]
+crons = ["17 9 * * *"]

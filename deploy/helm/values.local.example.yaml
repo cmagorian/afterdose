@@ -1,0 +1,16 @@
+# Your cluster's settings for deploy.sh. Copy to values.local.yaml, which git ignores.
+# Keep secrets out of this file. Client IDs and secrets go in the overlay-sources Secret.
+
+env:
+
+  # Must match the redirect URI registered with Dexcom: BASE_URL/api/v1/links/dexcom/callback.
+
+  BASE_URL: https://glucose.example.com
+
+ingress:
+  host: glucose.example.com
+  tlsSecret: afterdose-tls
+
+persistence:
+  storageClass: standard
+  size: 1Gi

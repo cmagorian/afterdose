@@ -1,0 +1,14 @@
+.git
+.github
+.env*
+*.db*
+logindata.json
+state.json
+/overlay
+web/node_modules
+web/dist/*
+!web/dist/.keep
+deploy
+docs
+*.md
+docker-compose.yml

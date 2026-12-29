@@ -1,0 +1,48 @@
+# deploy.sh and e2e.sh set the repository and the tag.
+image:
+  repository: ""
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# Needed for a private registry, e.g. [{name: ghcr-pull}]. The secret must exist in the namespace.
+imagePullSecrets: []
+
+# Plain settings, set as environment variables. Dexcom and CareLink client IDs and secrets
+# go in the <release>-sources Secret instead, which you create.
+env:
+  BASE_URL: http://localhost:8080
+  DEXCOM_AUTH_URL: https://sandbox-api.dexcom.com/v3/oauth2/login
+  DEXCOM_TOKEN_URL: https://sandbox-api.dexcom.com/v3/oauth2/token
+  DEXCOM_API_URL: https://sandbox-api.dexcom.com
+  DEXCOM_SCOPES: offline_access
+
+# SQLite on a PVC. With enabled false it lives in an emptyDir and dies with the pod.
+# Helm keeps the PVC on uninstall, so patient data survives it.
+persistence:
+  enabled: true
+
+  # Blank uses the cluster's default storage class.
+  storageClass: ""
+
+  size: 1Gi
+
+# A Traefik Ingress on websecure, made only when host is set. You create the TLS secret.
+ingress:
+  host: ""
+  tlsSecret: afterdose-tls
+
+# The nightly sync. A curl pod calls the sync endpoint inside the cluster. Schedule is UTC.
+sync:
+  schedule: "17 10 * * *"
+  image: curlimages/curl:8.11.1
+
+# Users the init containers create on every pod start. Only the e2e run sets these,
+# because the pod starts from an empty emptyDir there. Pass passwords on stdin.
+accounts: {}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

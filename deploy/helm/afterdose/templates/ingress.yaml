@@ -1,0 +1,29 @@
+{{- with .Values.ingress.host }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $.Release.Name }}
+  labels:
+    {{- include "afterdose.labels" $ | nindent 4 }}
+
+  # HTTPS only. Sessions and OAuth codes never travel in plain text.
+
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [{{ . | quote }}]
+      secretName: {{ $.Values.ingress.tlsSecret }}
+  rules:
+    - host: {{ . | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $.Release.Name }}
+                port:
+                  name: http
+{{- end }}

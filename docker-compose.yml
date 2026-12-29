@@ -1,0 +1,36 @@
+# Local test stack: the app on Postgres.
+#
+#   cp .env.example .env    # set SECRET_KEY and SYNC_SECRET
+#   docker compose up --build
+#   docker compose exec -e OVERLAY_PASSWORD=... app /overlay adduser jane@example.com "Jane Doe" patient
+
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      ADDR: :8080
+      DATABASE_URL: postgres://overlay:overlay@db:5432/overlay?sslmode=disable
+      BASE_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: overlay
+      POSTGRES_PASSWORD: overlay
+      POSTGRES_DB: overlay
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U overlay -d overlay"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

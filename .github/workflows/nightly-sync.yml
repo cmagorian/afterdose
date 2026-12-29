@@ -1,0 +1,37 @@
+# Nightly sync trigger. Use this or deploy/cloudflare-cron, not both.
+#
+# Off until you set the repository variable NIGHTLY_SYNC to "on".
+#
+# Repository secrets:
+#   OVERLAY_URL   public base URL, no trailing slash
+#   SYNC_SECRET   same value as the server's SYNC_SECRET
+
+name: nightly-sync
+
+on:
+  schedule:
+
+    # 09:17 UTC. GitHub runs schedules in UTC and may delay runs at the top of the hour.
+
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    if: vars.NIGHTLY_SYNC == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: POST /api/v1/sync
+        env:
+          OVERLAY_URL: ${{ secrets.OVERLAY_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-all-errors --retry-delay 30 \
+            --max-time 900 \
+            -X POST \
+            -H "X-Sync-Secret: ${SYNC_SECRET}" \
+            "${OVERLAY_URL}/api/v1/sync"
